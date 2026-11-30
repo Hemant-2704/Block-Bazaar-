@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Upload, X, Sparkles, CheckCircle, Cloud, Hexagon, Loader2, Database } from 'lucide-react';
+import { useWallet } from '../context/useWallet';
 
 const Create = () => {
   const navigate = useNavigate();
+  const { walletAddress } = useWallet();
   const [formData, setFormData] = useState({ name: '', description: '', price: '', category: 'Art', image: '' });
   const [imagePreview, setImagePreview] = useState('');
   const [minting, setMinting] = useState(false);
@@ -15,7 +17,6 @@ const Create = () => {
 
   useEffect(() => {
     const fetchArtistName = async () => {
-      const walletAddress = localStorage.getItem('walletAddress');
       if (walletAddress) {
         try {
           const res = await fetch(`/api/profile?address=${walletAddress}`);
@@ -25,10 +26,12 @@ const Create = () => {
           console.error('Error fetching artist name:', err);
           setArtistName(walletAddress.slice(0, 8) + '...' + walletAddress.slice(-4));
         }
+      } else {
+        setArtistName('');
       }
     };
     fetchArtistName();
-  }, []);
+  }, [walletAddress]);
 
   const handleImageChange = (e) => {
     const file = e.target.files[0];
@@ -41,14 +44,14 @@ const Create = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const walletAddress = localStorage.getItem('walletAddress');
     if (!walletAddress) { alert('Please connect your wallet first!'); navigate('/'); return; }
     if (!formData.image) { alert('Please upload an image!'); return; }
     setMinting(true); setIpfsStatus('uploading-to-ipfs');
     try {
+      const fallbackArtist = `${walletAddress.slice(0, 8)}...${walletAddress.slice(-4)}`;
       const res = await fetch('/api/ipfs-upload', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'mint-nft', ...formData, creator: walletAddress, creator_name: artistName, imageData: formData.image }),
+        body: JSON.stringify({ action: 'mint-nft', ...formData, creator: walletAddress, creator_name: artistName || fallbackArtist, imageData: formData.image }),
       });
       const result = await res.json();
       if (!result.success) throw new Error(result.error || 'Minting failed');

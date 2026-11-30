@@ -9,19 +9,26 @@ export default async function handler(req, res) {
   try {
     const { id } = req.query;
 
+    if (!id) {
+      return res.status(400).json({ error: 'NFT id is required' });
+    }
+
     if (req.method === 'GET') {
       const { data, error } = await supabase
         .from('nfts')
         .select('*')
         .eq('id', id)
-        .single();
+        .maybeSingle();
       if (error) throw error;
+      if (!data) {
+        return res.status(404).json({ error: 'NFT not found' });
+      }
 
       const { data: ipfsData } = await supabase
         .from('ipfs_metadata')
         .select('*')
         .eq('nft_id', id)
-        .single();
+        .maybeSingle();
 
       if (ipfsData) {
         data.ipfs_image_cid = ipfsData.image_cid;

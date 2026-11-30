@@ -18,6 +18,10 @@ const Home = () => {
     try {
       const res = await fetch('/api/nfts');
       const data = await res.json();
+      if (!res.ok || !Array.isArray(data)) {
+        setFeaturedNFTs([]);
+        return;
+      }
       setFeaturedNFTs(data.slice(0, 8));
     } catch (err) {
       console.error(err);
@@ -36,13 +40,17 @@ const Home = () => {
     try {
       const res = await fetch('/api/nfts');
       const nfts = await res.json();
+      if (!res.ok || !Array.isArray(nfts)) {
+        setArtists([]);
+        return;
+      }
       
       // Group by creator
       const artistMap = {};
       nfts.forEach(nft => {
         if (!artistMap[nft.creator]) {
           artistMap[nft.creator] = {
-            name: nft.creator_name,
+            name: nft.creator_name || nft.creator,
             creator: nft.creator,
             nftCount: 0
           };
@@ -105,7 +113,7 @@ const Home = () => {
                   <div className="w-full h-full rounded-full bg-gradient-to-br from-[#e91e8c] to-purple-600 p-[2px]">
                     <div className="w-full h-full rounded-full bg-[#141414] flex items-center justify-center">
                       <span className="text-2xl font-bold gradient-text">
-                        {artist.name[0]}
+                        {(artist.name || 'A')[0]}
                       </span>
                     </div>
                   </div>

@@ -2,8 +2,11 @@ import { useState } from 'react';
 import { Contract, ethers } from 'ethers';
 import { useWallet } from '../context/useWallet';
 
+const PLACEHOLDER_MARKETPLACE_ADDRESS = '0x1234567890123456789012345678901234567890';
+const PLACEHOLDER_NFT_ADDRESS = '0x0987654321098765432109876543210987654321';
+
 export const MARKETPLACE_CONFIG = {
-  ADDRESS: import.meta.env.VITE_MARKETPLACE_ADDRESS || '0x1234567890123456789012345678901234567890',
+  ADDRESS: import.meta.env.VITE_MARKETPLACE_ADDRESS || PLACEHOLDER_MARKETPLACE_ADDRESS,
   ABI: [
     'function listNFT(uint256 tokenId, uint256 price) external returns (uint256)',
     'function purchaseNFT(uint256 listingId) external payable',
@@ -20,7 +23,7 @@ export const MARKETPLACE_CONFIG = {
 };
 
 export const NFT_CONFIG = {
-  ADDRESS: import.meta.env.VITE_NFT_ADDRESS || '0x0987654321098765432109876543210987654321',
+  ADDRESS: import.meta.env.VITE_NFT_ADDRESS || PLACEHOLDER_NFT_ADDRESS,
   ABI: [
     'function approve(address to, uint256 tokenId) external',
     'function setApprovalForAll(address operator, bool _approved) external',
@@ -30,18 +33,32 @@ export const NFT_CONFIG = {
 };
 
 export const useMarketplace = () => {
-  const { signer, provider, walletAddress, isMetaMaskInstalled } = useWallet();
+  const { signer, walletAddress, isMetaMaskInstalled } = useWallet();
   const [transactionPending, setTransactionPending] = useState(false);
   const [transactionHash, setTransactionHash] = useState(null);
   const [error, setError] = useState(null);
 
   const getMarketplaceContract = () => {
     if (!signer) throw new Error('Wallet not connected');
+    if (
+      !MARKETPLACE_CONFIG.ADDRESS ||
+      MARKETPLACE_CONFIG.ADDRESS === PLACEHOLDER_MARKETPLACE_ADDRESS ||
+      !ethers.isAddress(MARKETPLACE_CONFIG.ADDRESS)
+    ) {
+      throw new Error('Marketplace contract address is not configured. Set VITE_MARKETPLACE_ADDRESS in .env.local.');
+    }
     return new Contract(MARKETPLACE_CONFIG.ADDRESS, MARKETPLACE_CONFIG.ABI, signer);
   };
 
   const getNFTContract = () => {
     if (!signer) throw new Error('Wallet not connected');
+    if (
+      !NFT_CONFIG.ADDRESS ||
+      NFT_CONFIG.ADDRESS === PLACEHOLDER_NFT_ADDRESS ||
+      !ethers.isAddress(NFT_CONFIG.ADDRESS)
+    ) {
+      throw new Error('NFT contract address is not configured. Set VITE_NFT_ADDRESS in .env.local.');
+    }
     return new Contract(NFT_CONFIG.ADDRESS, NFT_CONFIG.ABI, signer);
   };
 
@@ -78,12 +95,13 @@ export const useMarketplace = () => {
       console.log('Transaction sent:', tx.hash);
 
       const receipt = await tx.wait();
-      
+      const txHash = receipt.hash || tx.hash;
+
       if (receipt.status === 1) {
-        console.log('Transaction confirmed:', receipt.transactionHash);
+        console.log('Transaction confirmed:', txHash);
         return {
           success: true,
-          hash: receipt.transactionHash,
+          hash: txHash,
           blockNumber: receipt.blockNumber,
         };
       } else {
@@ -126,11 +144,12 @@ export const useMarketplace = () => {
       setTransactionHash(tx.hash);
 
       const receipt = await tx.wait();
-      
+      const txHash = receipt.hash || tx.hash;
+
       if (receipt.status === 1) {
         return {
           success: true,
-          hash: receipt.transactionHash,
+          hash: txHash,
           blockNumber: receipt.blockNumber,
         };
       } else {
@@ -161,11 +180,12 @@ export const useMarketplace = () => {
       setTransactionHash(tx.hash);
 
       const receipt = await tx.wait();
-      
+      const txHash = receipt.hash || tx.hash;
+
       if (receipt.status === 1) {
         return {
           success: true,
-          hash: receipt.transactionHash,
+          hash: txHash,
         };
       } else {
         throw new Error('Transaction failed');
@@ -199,11 +219,12 @@ export const useMarketplace = () => {
       setTransactionHash(tx.hash);
 
       const receipt = await tx.wait();
-      
+      const txHash = receipt.hash || tx.hash;
+
       if (receipt.status === 1) {
         return {
           success: true,
-          hash: receipt.transactionHash,
+          hash: txHash,
         };
       } else {
         throw new Error('Transaction failed');

@@ -16,43 +16,21 @@ export const WalletProvider = ({ children }) => {
     return typeof window !== 'undefined' && window.ethereum !== undefined;
   };
 
-  const connectWallet = useCallback(async () => {
-    setIsLoading(true);
+  const syncWalletAccount = useCallback(async (account) => {
+    if (!account || !isMetaMaskInstalled()) return;
+    const ethProvider = new BrowserProvider(window.ethereum);
+    const ethSigner = await ethProvider.getSigner(account);
+    const network = await ethProvider.getNetwork();
+
+    setWalletAddress(account);
+    setProvider(ethProvider);
+    setSigner(ethSigner);
+    setChainId(Number(network.chainId));
+    setWalletConnected(true);
     setError(null);
 
-    try {
-      if (!isMetaMaskInstalled()) {
-        throw new Error('MetaMask is not installed. Please install MetaMask to continue.');
-      }
-
-      const accounts = await window.ethereum.request({
-        method: 'eth_requestAccounts',
-      });
-
-      if (accounts.length === 0) {
-        throw new Error('No accounts found. Please connect an account in MetaMask.');
-      }
-
-      const account = accounts[0];
-      const ethProvider = new BrowserProvider(window.ethereum);
-      const ethSigner = await ethProvider.getSigner();
-      const network = await ethProvider.getNetwork();
-
-      setWalletAddress(account);
-      setProvider(ethProvider);
-      setSigner(ethSigner);
-      setChainId(Number(network.chainId));
-      setWalletConnected(true);
-
-      localStorage.setItem('walletAddress', account);
-      localStorage.setItem('walletConnected', 'true');
-    } catch (err) {
-      console.error('Error connecting wallet:', err);
-      setError(err.message || 'Failed to connect wallet');
-      setWalletConnected(false);
-    } finally {
-      setIsLoading(false);
-    }
+    localStorage.setItem('walletAddress', account);
+    localStorage.setItem('walletConnected', 'true');
   }, []);
 
   const disconnectWallet = useCallback(() => {
@@ -66,15 +44,81 @@ export const WalletProvider = ({ children }) => {
     localStorage.removeItem('walletConnected');
   }, []);
 
+  const connectWallet = useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      if (!isMetaMaskInstalled()) {
+        throw new Error('MetaMask is not installed. Please install MetaMask to continue.');
+      }
+
+      const accounts = await window.ethereum.request({
+        method: 'eth_requestAccounts',
+      });
+
+      if (!accounts || accounts.length === 0) {
+        throw new Error('No accounts found. Please connect an account in MetaMask.');
+      }
+
+      await syncWalletAccount(accounts[0]);
+    } catch (err) {
+      console.error('Error connecting wallet:', err);
+      setError(err.message || 'Failed to connect wallet');
+      setWalletConnected(false);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [syncWalletAccount]);
+
+  const switchAccount = useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      if (!isMetaMaskInstalled()) {
+        throw new Error('MetaMask is not installed. Please install MetaMask to continue.');
+      }
+
+      await window.ethereum.request({
+        method: 'wallet_requestPermissions',
+        params: [{ eth_accounts: {} }],
+      });
+
+      const accounts = await window.ethereum.request({
+        method: 'eth_requestAccounts',
+      });
+
+      if (!accounts || accounts.length === 0) {
+        disconnectWallet();
+        return;
+      }
+
+      await syncWalletAccount(accounts[0]);
+    } catch (err) {
+      if (err?.code !== 4001) {
+        console.error('Error switching account:', err);
+        setError(err.message || 'Failed to switch account');
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  }, [disconnectWallet, syncWalletAccount]);
+
   useEffect(() => {
     if (!isMetaMaskInstalled()) return;
 
-    const handleAccountsChanged = (accounts) => {
-      if (accounts.length === 0) {
+    const handleAccountsChanged = async (accounts) => {
+      if (!accounts || accounts.length === 0) {
         disconnectWallet();
-      } else if (accounts[0] !== walletAddress) {
-        setWalletAddress(accounts[0]);
-        localStorage.setItem('walletAddress', accounts[0]);
+        return;
+      }
+
+      try {
+        await syncWalletAccount(accounts[0]);
+      } catch (err) {
+        console.error('Error updating switched account:', err);
+        setError(err.message || 'Failed to switch wallet account');
       }
     };
 
@@ -90,16 +134,27 @@ export const WalletProvider = ({ children }) => {
       window.ethereum.removeListener('accountsChanged', handleAccountsChanged);
       window.ethereum.removeListener('chainChanged', handleChainChanged);
     };
-  }, [walletAddress, disconnectWallet]);
+  }, [disconnectWallet, syncWalletAccount]);
 
   useEffect(() => {
-    const savedConnected = localStorage.getItem('walletConnected');
-    const savedAddress = localStorage.getItem('walletAddress');
+    const restoreSession = async () => {
+      const savedConnected = localStorage.getItem('walletConnected');
+      if (savedConnected !== 'true' || !isMetaMaskInstalled()) return;
 
-    if (savedConnected === 'true' && savedAddress && isMetaMaskInstalled()) {
-      connectWallet();
-    }
-  }, [connectWallet]);
+      try {
+        const accounts = await window.ethereum.request({ method: 'eth_accounts' });
+        if (accounts && accounts.length > 0) {
+          await syncWalletAccount(accounts[0]);
+        } else {
+          disconnectWallet();
+        }
+      } catch (err) {
+        console.error('Error restoring wallet session:', err);
+      }
+    };
+
+    restoreSession();
+  }, [disconnectWallet, syncWalletAccount]);
 
   const value = {
     walletConnected,
@@ -110,6 +165,7 @@ export const WalletProvider = ({ children }) => {
     error,
     isLoading,
     connectWallet,
+    switchAccount,
     disconnectWallet,
     isMetaMaskInstalled,
   };

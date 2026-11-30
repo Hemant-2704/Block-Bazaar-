@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Wallet, Menu, X, Zap, Cloud, AlertCircle } from 'lucide-react';
+import { Wallet, Menu, X, Zap, Cloud, AlertCircle, RefreshCw } from 'lucide-react';
 import { useWallet } from '../context/useWallet';
 
 const Navbar = () => {
@@ -8,6 +8,7 @@ const Navbar = () => {
     walletConnected,
     walletAddress,
     connectWallet,
+    switchAccount,
     disconnectWallet,
     isLoading,
     error,
@@ -101,12 +102,23 @@ const Navbar = () => {
             </button>
 
             {walletConnected && (
-              <Link
-                to="/profile"
-                className="hidden sm:flex items-center space-x-2 px-4 py-2 rounded-lg bg-[#1f1f1f] text-gray-300 hover:text-[#e91e8c] transition-colors"
-              >
-                <span>Profile</span>
-              </Link>
+              <>
+                <button
+                  onClick={switchAccount}
+                  disabled={isLoading}
+                  title="Switch MetaMask Account"
+                  className="flex items-center space-x-1.5 px-3 py-2 rounded-lg bg-[#1f1f1f] text-gray-300 hover:text-[#e91e8c] transition-colors text-sm disabled:opacity-50"
+                >
+                  <RefreshCw className="w-4 h-4" />
+                  <span className="hidden lg:inline">Switch</span>
+                </button>
+                <Link
+                  to="/profile"
+                  className="hidden sm:flex items-center space-x-2 px-4 py-2 rounded-lg bg-[#1f1f1f] text-gray-300 hover:text-[#e91e8c] transition-colors"
+                >
+                  <span>Profile</span>
+                </Link>
+              </>
             )}
 
             <button
@@ -142,13 +154,24 @@ const Navbar = () => {
               </Link>
             ))}
             {walletConnected && (
-              <Link
-                to="/profile"
-                onClick={() => setMobileMenuOpen(false)}
-                className="block py-2 text-sm font-medium text-[#e91e8c]"
-              >
-                My Profile
-              </Link>
+              <>
+                <button
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    switchAccount();
+                  }}
+                  className="block w-full text-left py-2 text-sm font-medium text-gray-300 hover:text-[#e91e8c]"
+                >
+                  Switch Account
+                </button>
+                <Link
+                  to="/profile"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="block py-2 text-sm font-medium text-[#e91e8c]"
+                >
+                  My Profile
+                </Link>
+              </>
             )}
             <Link
               to="/ipfs"

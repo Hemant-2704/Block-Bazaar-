@@ -12,8 +12,8 @@ export default async function handler(req, res) {
       let query = supabase.from('nfts').select('*');
       
       if (category) query = query.eq('category', category);
-      if (creator) query = query.eq('creator', creator);
-      if (owner) query = query.eq('owner', owner);
+      if (creator) query = query.ilike('creator', creator);
+      if (owner) query = query.ilike('owner', owner);
       if (search) query = query.ilike('name', `%${search}%`);
       
       const { data, error } = await query.order('created_at', { ascending: false });

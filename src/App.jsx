@@ -10,6 +10,7 @@ import Artists from './pages/Artists';
 import ArtistDetail from './pages/ArtistDetail';
 import About from './pages/About';
 import IPFSInfo from './pages/IPFSInfo';
+import Contracts from './pages/Contracts';
 
 function App() {
   return (
@@ -27,6 +28,7 @@ function App() {
             <Route path="/artist/:creator" element={<ArtistDetail />} />
             <Route path="/about" element={<About />} />
             <Route path="/ipfs" element={<IPFSInfo />} />
+            <Route path="/contracts" element={<Contracts />} />
           </Routes>
         </div>
       </Router>

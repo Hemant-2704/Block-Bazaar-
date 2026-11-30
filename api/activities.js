@@ -19,10 +19,14 @@ export default async function handler(req, res) {
     }
 
     if (req.method === 'POST') {
-      const { type, nft_id, from_user, to_user, price, details } = req.body;
+      const { type, nft_id, from_user, to_user, price, details } = req.body || {};
+      const parsedPrice =
+        price !== undefined && price !== null && !Number.isNaN(parseFloat(price))
+          ? parseFloat(price)
+          : null;
       const { data, error } = await supabase
         .from('activities')
-        .insert({ type, nft_id, from_user, to_user, price: parseFloat(price), details })
+        .insert({ type, nft_id, from_user, to_user, price: parsedPrice, details })
         .select()
         .single();
       if (error) throw error;
