@@ -1,73 +1,43 @@
-# React + TypeScript + Vite
+# Block Bazaar
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Block Bazaar is an NFT art marketplace built with React, Vite, Solidity, and Polygon. The Vercel API uses Supabase for marketplace data and Pinata for IPFS uploads.
 
-Currently, two official plugins are available:
+- [Live website](https://block-bazaar-eosin.vercel.app)
+- [Audit fixes preview](https://block-bazaar-oly66uwox-hemantrathore2704-8355s-projects.vercel.app)
+- [Contract information](https://block-bazaar-eosin.vercel.app/contracts)
+- [GitHub issues](https://github.com/Hemant-2704/Block-Bazaar-/issues)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+The audit fixes preview requires Vercel access. The audited NFT and marketplace contracts are awaiting deployment to Polygon Amoy.
 
-## React Compiler
+## Run locally
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Install dependencies and start Vite.
 
-## Expanding the ESLint configuration
+    npm ci
+    npm run dev
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+Open http://localhost:5173. Add the following settings to a local `.env.local` file.
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+| Variable | Purpose |
+| --- | --- |
+| `SUPABASE_URL` | Supabase project URL |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-side credential for the API |
+| `PINATA_JWT` | Server-side credential for IPFS uploads |
+| `VITE_NFT_ADDRESS` | Public address of the deployed NFT contract |
+| `VITE_MARKETPLACE_ADDRESS` | Public address of the deployed marketplace contract |
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+The Supabase schema is in [SUPABASE_SCHEMA.sql](SUPABASE_SCHEMA.sql). Configure server credentials without a `VITE_` prefix because Vite exposes prefixed values to browser code.
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+## Contracts
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+- [BlockBazaarNFT.sol](contracts/BlockBazaarNFT.sol)
+- [BlockBazaarMarketplace.sol](contracts/BlockBazaarMarketplace.sol)
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+The contracts were compiled with Solidity 0.8.20 and OpenZeppelin 5.0.2. For an Amoy deployment (chain ID 80002), deploy the NFT first. Then deploy the marketplace with the NFT address and the public fee-recipient address.
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+## Checks
+
+    npm run lint
+    npm run build
+
+The [Vercel configuration](vercel.json) serves the React app and preserves the API routes.
