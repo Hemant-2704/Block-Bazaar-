@@ -5,6 +5,7 @@ Block Bazaar is an NFT art marketplace built with React, Vite, Solidity, and Pol
 - [Live website](https://block-bazaar-eosin.vercel.app)
 - [Audit fixes preview](https://block-bazaar-oly66uwox-hemantrathore2704-8355s-projects.vercel.app)
 - [Contract information](https://block-bazaar-eosin.vercel.app/contracts)
+- [Project report](docs/PROJECT_REPORT.md)
 - [GitHub issues](https://github.com/Hemant-2704/Block-Bazaar-/issues)
 
 The audit fixes preview requires Vercel access. The audited NFT and marketplace contracts are awaiting deployment to Polygon Amoy.
