@@ -4,6 +4,18 @@
 
 [Live site][live] · [Audit preview][preview] · [Project report](docs/PROJECT_REPORT.md) · [Issues][issues]
 
+## Screenshots
+
+| Homepage | Explore and search |
+| --- | --- |
+| ![Block Bazaar homepage with links to explore and create artwork](docs/media/homepage.webp) | ![Explore page showing a filtered marketplace listing](docs/media/explore.webp) |
+
+## Demo
+
+The walkthrough shows the homepage, a marketplace search, and the resulting listing. [Open the live demo][live] to browse the marketplace yourself.
+
+![Block Bazaar browse demo showing the homepage, Explore search, and listing details](docs/media/browse-demo.gif)
+
 ## Explore the app
 
 | Page | What you can do |
