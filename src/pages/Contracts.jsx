@@ -239,7 +239,7 @@ contract BlockBazaarMarketplace is ReentrancyGuard {
             </Link>
             <h1 className="text-4xl md:text-5xl font-bold gradient-text">Smart Contracts</h1>
             <p className="text-gray-400 mt-2 max-w-2xl">
-              Blockchain-powered NFT marketplace built with Solidity on <span class='text-purple-400 font-semibold'>Polygon Network</span>.
+              Blockchain-powered NFT marketplace built with Solidity on <span className="text-purple-400 font-semibold">Polygon Network</span>.
               All contracts follow industry best practices.
             </p>
           </div>

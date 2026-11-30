@@ -27,13 +27,18 @@ const ArtistDetail = () => {
     try {
       const res = await fetch('/api/nfts');
       const allNFTs = await res.json();
+      if (!res.ok || !Array.isArray(allNFTs)) {
+        setArtistNFTs([]);
+        return;
+      }
       
-      const artistWorks = allNFTs.filter(nft => nft.creator === creator);
+      const normalizedCreator = creator.toLowerCase();
+      const artistWorks = allNFTs.filter(nft => nft.creator?.toLowerCase() === normalizedCreator);
       setArtistNFTs(artistWorks);
       
       if (artistWorks.length > 0) {
         setArtistInfo({
-          name: artistWorks[0].creator_name,
+          name: artistWorks[0].creator_name || creator,
           address: creator,
           nftCount: artistWorks.length,
           categories: [...new Set(artistWorks.map(nft => nft.category))],
@@ -87,7 +92,7 @@ const ArtistDetail = () => {
             <div className="w-32 h-32 md:w-40 md:h-40 rounded-2xl bg-gradient-to-br from-[#e91e8c] to-purple-600 p-[3px] shadow-xl animate-pulse-glow">
               <div className="w-full h-full rounded-2xl bg-[#141414] flex items-center justify-center">
                 <span className="text-5xl md:text-6xl font-black gradient-text">
-                  {artistInfo.name[0]}
+                  {(artistInfo.name || 'A')[0]}
                 </span>
               </div>
             </div>

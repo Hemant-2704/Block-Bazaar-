@@ -14,6 +14,10 @@ const Artists = () => {
     try {
       const res = await fetch('/api/nfts');
       const nfts = await res.json();
+      if (!res.ok || !Array.isArray(nfts)) {
+        setArtists([]);
+        return;
+      }
       
       // Group by creator
       const artistMap = {};
@@ -21,7 +25,7 @@ const Artists = () => {
         if (!artistMap[nft.creator]) {
           artistMap[nft.creator] = {
             address: nft.creator,
-            name: nft.creator_name,
+            name: nft.creator_name || nft.creator,
             nftCount: 0,
             avatar: null
           };

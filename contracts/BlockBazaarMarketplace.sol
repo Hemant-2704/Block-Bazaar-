@@ -1,17 +1,17 @@
-pragma solidity ^0.8.19;
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
 
 import "./BlockBazaarNFT.sol";
-import "@openzeppelin/contracts/security/ReentrancyGuard.sol";
-import "@openzeppelin/contracts/utils/Counters.sol";
+import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 
 contract BlockBazaarMarketplace is ReentrancyGuard {
-    using Counters for Counters.Counter;
-
     BlockBazaarNFT public nftContract;
-    
-    Counters.Counter private _listingIds;
 
-    uint256 public marketplaceFee = 250;
+    uint256 private _nextListingId;
+    uint256 private _nextOfferId;
+    uint256 private _nextSaleId;
+
+    uint256 public marketplaceFee = 250; // 2.5%
     uint256 public constant FEE_DENOMINATOR = 10000;
     address public feeRecipient;
 
@@ -45,11 +45,10 @@ contract BlockBazaarMarketplace is ReentrancyGuard {
     mapping(uint256 => Listing) public listings;
     mapping(uint256 => uint256[]) public tokenListings;
     mapping(address => uint256[]) public sellerListings;
-    
+
     mapping(uint256 => Offer) public offers;
     mapping(uint256 => uint256[]) public tokenOffers;
-    
-    Counters.Counter private _saleIds;
+
     mapping(uint256 => Sale) public sales;
     mapping(uint256 => uint256[]) public tokenSales;
 
@@ -59,7 +58,7 @@ contract BlockBazaarMarketplace is ReentrancyGuard {
         address indexed seller,
         uint256 price
     );
-    
+
     event NFTSold(
         uint256 indexed saleId,
         uint256 indexed tokenId,
@@ -67,27 +66,27 @@ contract BlockBazaarMarketplace is ReentrancyGuard {
         address buyer,
         uint256 price
     );
-    
+
     event ListingCancelled(
         uint256 indexed listingId,
         uint256 indexed tokenId,
         address indexed seller
     );
-    
+
     event PriceUpdated(
         uint256 indexed listingId,
         uint256 indexed tokenId,
         uint256 oldPrice,
         uint256 newPrice
     );
-    
+
     event OfferMade(
         uint256 indexed offerId,
         uint256 indexed tokenId,
         address indexed buyer,
         uint256 price
     );
-    
+
     event OfferAccepted(
         uint256 indexed offerId,
         uint256 indexed tokenId,
@@ -95,7 +94,7 @@ contract BlockBazaarMarketplace is ReentrancyGuard {
         address buyer,
         uint256 price
     );
-    
+
     event OfferCancelled(
         uint256 indexed offerId,
         uint256 indexed tokenId,
@@ -104,17 +103,28 @@ contract BlockBazaarMarketplace is ReentrancyGuard {
 
     constructor(address _nftContract, address _feeRecipient) {
         require(_nftContract != address(0), "Invalid NFT contract");
+        require(_feeRecipient != address(0), "Invalid fee recipient");
         nftContract = BlockBazaarNFT(_nftContract);
         feeRecipient = _feeRecipient;
+    }
+
+    function _safeTransferETH(address to, uint256 amount) private {
+        if (amount == 0) return;
+        (bool success, ) = payable(to).call{value: amount}("");
+        require(success, "Native token transfer failed");
     }
 
     function listNFT(uint256 tokenId, uint256 price) external nonReentrant returns (uint256) {
         require(price > 0, "Price must be greater than 0");
         require(nftContract.ownerOf(tokenId) == msg.sender, "Not token owner");
-        require(nftContract.isApprovedForAll(tokenId, address(this)) || nftContract.getApproved(tokenId) == address(this), "Marketplace not approved");
+        require(
+            nftContract.isApprovedForAll(msg.sender, address(this)) ||
+                nftContract.getApproved(tokenId) == address(this),
+            "Marketplace not approved"
+        );
 
-        _listingIds.increment();
-        uint256 newListingId = _listingIds.current();
+        _nextListingId += 1;
+        uint256 newListingId = _nextListingId;
 
         listings[newListingId] = Listing({
             listingId: newListingId,
@@ -129,30 +139,30 @@ contract BlockBazaarMarketplace is ReentrancyGuard {
         sellerListings[msg.sender].push(newListingId);
 
         emit NFTListed(newListingId, tokenId, msg.sender, price);
-        
+
         return newListingId;
     }
 
     function purchaseNFT(uint256 listingId) external payable nonReentrant {
-        require(listings[listingId].active, "Listing not active");
-        require(msg.value >= listings[listingId].price, "Insufficient payment");
-
         Listing storage listing = listings[listingId];
+        require(listing.active, "Listing not active");
+        require(msg.value >= listing.price, "Insufficient payment");
+        require(nftContract.ownerOf(listing.tokenId) == listing.seller, "Seller no longer owns token");
+
         listing.active = false;
 
         uint256 price = listing.price;
         uint256 fee = (price * marketplaceFee) / FEE_DENOMINATOR;
         uint256 sellerAmount = price - fee;
 
-        // Transfer the NFT
         nftContract.safeTransferFrom(listing.seller, msg.sender, listing.tokenId);
 
-        payable(feeRecipient).transfer{gas: 2300}(fee);
-        payable(listing.seller).transfer{gas: 2300}(sellerAmount);
+        _safeTransferETH(feeRecipient, fee);
+        _safeTransferETH(listing.seller, sellerAmount);
 
-        _saleIds.increment();
-        uint256 newSaleId = _saleIds.current();
-        
+        _nextSaleId += 1;
+        uint256 newSaleId = _nextSaleId;
+
         sales[newSaleId] = Sale({
             saleId: newSaleId,
             tokenId: listing.tokenId,
@@ -161,13 +171,13 @@ contract BlockBazaarMarketplace is ReentrancyGuard {
             price: price,
             soldAt: block.timestamp
         });
-        
+
         tokenSales[listing.tokenId].push(newSaleId);
 
         emit NFTSold(newSaleId, listing.tokenId, listing.seller, msg.sender, price);
 
         if (msg.value > price) {
-            payable(msg.sender).transfer{gas: 2300}(msg.value - price);
+            _safeTransferETH(msg.sender, msg.value - price);
         }
     }
 
@@ -192,8 +202,8 @@ contract BlockBazaarMarketplace is ReentrancyGuard {
         require(duration > 0, "Duration must be greater than 0");
         require(nftContract.ownerOf(tokenId) != msg.sender, "Cannot offer on own NFT");
 
-        _listingIds.increment();
-        uint256 newOfferId = _listingIds.current();
+        _nextOfferId += 1;
+        uint256 newOfferId = _nextOfferId;
 
         offers[newOfferId] = Offer({
             offerId: newOfferId,
@@ -209,11 +219,11 @@ contract BlockBazaarMarketplace is ReentrancyGuard {
     }
 
     function acceptOffer(uint256 offerId) external nonReentrant {
-        require(offers[offerId].active, "Offer not active");
-        require(block.timestamp <= offers[offerId].expiresAt, "Offer expired");
-        require(nftContract.ownerOf(offers[offerId].tokenId) == msg.sender, "Not token owner");
-
         Offer storage offer = offers[offerId];
+        require(offer.active, "Offer not active");
+        require(block.timestamp <= offer.expiresAt, "Offer expired");
+        require(nftContract.ownerOf(offer.tokenId) == msg.sender, "Not token owner");
+
         offer.active = false;
 
         uint256 price = offer.price;
@@ -221,12 +231,12 @@ contract BlockBazaarMarketplace is ReentrancyGuard {
         uint256 sellerAmount = price - fee;
 
         nftContract.safeTransferFrom(msg.sender, offer.buyer, offer.tokenId);
-        payable(feeRecipient).transfer{gas: 2300}(fee);
-        payable(msg.sender).transfer{gas: 2300}(sellerAmount);
+        _safeTransferETH(feeRecipient, fee);
+        _safeTransferETH(msg.sender, sellerAmount);
 
-        _saleIds.increment();
-        uint256 newSaleId = _saleIds.current();
-        
+        _nextSaleId += 1;
+        uint256 newSaleId = _nextSaleId;
+
         sales[newSaleId] = Sale({
             saleId: newSaleId,
             tokenId: offer.tokenId,
@@ -235,7 +245,7 @@ contract BlockBazaarMarketplace is ReentrancyGuard {
             price: price,
             soldAt: block.timestamp
         });
-        
+
         tokenSales[offer.tokenId].push(newSaleId);
         emit OfferAccepted(offerId, offer.tokenId, msg.sender, offer.buyer, price);
     }
@@ -245,7 +255,7 @@ contract BlockBazaarMarketplace is ReentrancyGuard {
         require(offers[offerId].buyer == msg.sender, "Not your offer");
         uint256 amount = offers[offerId].price;
         offers[offerId].active = false;
-        payable(msg.sender).transfer{gas: 2300}(amount);
+        _safeTransferETH(msg.sender, amount);
         emit OfferCancelled(offerId, offers[offerId].tokenId, msg.sender);
     }
 
@@ -258,7 +268,10 @@ contract BlockBazaarMarketplace is ReentrancyGuard {
         Listing[] memory result = new Listing[](activeCount);
         uint256 index = 0;
         for (uint256 i = 0; i < ids.length; i++) {
-            if (listings[ids[i]].active) { result[index] = listings[ids[i]]; index++; }
+            if (listings[ids[i]].active) {
+                result[index] = listings[ids[i]];
+                index++;
+            }
         }
         return result;
     }
@@ -272,7 +285,10 @@ contract BlockBazaarMarketplace is ReentrancyGuard {
         Offer[] memory result = new Offer[](activeCount);
         uint256 index = 0;
         for (uint256 i = 0; i < ids.length; i++) {
-            if (offers[ids[i]].active && block.timestamp <= offers[ids[i]].expiresAt) { result[index] = offers[ids[i]]; index++; }
+            if (offers[ids[i]].active && block.timestamp <= offers[ids[i]].expiresAt) {
+                result[index] = offers[ids[i]];
+                index++;
+            }
         }
         return result;
     }
@@ -284,7 +300,9 @@ contract BlockBazaarMarketplace is ReentrancyGuard {
     function getSaleHistory(uint256 tokenId) public view returns (Sale[] memory) {
         uint256[] storage ids = tokenSales[tokenId];
         Sale[] memory result = new Sale[](ids.length);
-        for (uint256 i = 0; i < ids.length; i++) { result[i] = sales[ids[i]]; }
+        for (uint256 i = 0; i < ids.length; i++) {
+            result[i] = sales[ids[i]];
+        }
         return result;
     }
 

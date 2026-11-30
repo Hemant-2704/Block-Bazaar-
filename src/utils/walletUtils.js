@@ -5,6 +5,7 @@ export const NETWORK_IDS = {
   GOERLI: 5,
   SEPOLIA: 11155111,
   POLYGON: 137,
+  POLYGON_AMOY: 80002,
   MUMBAI: 80001,
   BSC: 56,
   BSC_TESTNET: 97,
@@ -15,9 +16,27 @@ export const NETWORK_NAMES = {
   5: 'Goerli Testnet',
   11155111: 'Sepolia Testnet',
   137: 'Polygon Mainnet',
-  80001: 'Mumbai Testnet',
+  80002: 'Polygon Amoy Testnet',
+  80001: 'Mumbai Testnet (Deprecated)',
   56: 'Binance Smart Chain',
   97: 'BSC Testnet',
+};
+
+export const POLYGON_NETWORK_CONFIGS = {
+  137: {
+    chainId: '0x89',
+    chainName: 'Polygon Mainnet',
+    nativeCurrency: { name: 'POL', symbol: 'POL', decimals: 18 },
+    rpcUrls: ['https://polygon-rpc.com/'],
+    blockExplorerUrls: ['https://polygonscan.com/'],
+  },
+  80002: {
+    chainId: '0x13882',
+    chainName: 'Polygon Amoy Testnet',
+    nativeCurrency: { name: 'POL', symbol: 'POL', decimals: 18 },
+    rpcUrls: ['https://rpc-amoy.polygon.technology/'],
+    blockExplorerUrls: ['https://amoy.polygonscan.com/'],
+  },
 };
 
 export const isMetaMaskInstalled = () => {
@@ -115,6 +134,7 @@ export const isTestnet = (chainId) => {
   return [
     NETWORK_IDS.GOERLI,
     NETWORK_IDS.SEPOLIA,
+    NETWORK_IDS.POLYGON_AMOY,
     NETWORK_IDS.MUMBAI,
     NETWORK_IDS.BSC_TESTNET,
   ].includes(chainId);

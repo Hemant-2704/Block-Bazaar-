@@ -10,18 +10,28 @@ export default async function handler(req, res) {
     if (req.method === 'GET') {
       const { buyer } = req.query;
       let query = supabase.from('purchases').select('*, nfts(*)').order('purchased_at', { ascending: false });
-      if (buyer) query = query.eq('buyer', buyer);
+      if (buyer) query = query.ilike('buyer', buyer);
       const { data, error } = await query;
       if (error) throw error;
       return res.status(200).json(data);
     }
 
     if (req.method === 'POST') {
-      const { nft_id, buyer, seller, price } = req.body;
-      
+      const { nft_id, buyer, seller, price, tx_hash, transaction_hash } = req.body || {};
+      const parsedPrice = parseFloat(price);
+      if (!nft_id || !buyer || !seller || !Number.isFinite(parsedPrice)) {
+        return res.status(400).json({ error: 'nft_id, buyer, seller, and valid price are required' });
+      }
+
       const { data: purchase, error: purchaseError } = await supabase
         .from('purchases')
-        .insert({ nft_id, buyer, seller, price: parseFloat(price) })
+        .insert({
+          nft_id,
+          buyer,
+          seller,
+          price: parsedPrice,
+          transaction_hash: transaction_hash || tx_hash || null,
+        })
         .select()
         .single();
       if (purchaseError) throw purchaseError;

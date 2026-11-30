@@ -1,15 +1,13 @@
-pragma solidity ^0.8.19;
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
 
 import "@openzeppelin/contracts/token/ERC721/ERC721.sol";
 import "@openzeppelin/contracts/token/ERC721/extensions/ERC721URIStorage.sol";
 import "@openzeppelin/contracts/access/Ownable.sol";
-import "@openzeppelin/contracts/utils/Counters.sol";
 
 contract BlockBazaarNFT is ERC721, ERC721URIStorage, Ownable {
-    using Counters for Counters.Counter;
+    uint256 private _nextTokenId;
 
-    Counters.Counter private _tokenIds;
-    
     struct NFTMetadata {
         string name;
         string description;
@@ -19,7 +17,6 @@ contract BlockBazaarNFT is ERC721, ERC721URIStorage, Ownable {
     }
 
     mapping(uint256 => NFTMetadata) private _nftMetadata;
-    
     mapping(address => uint256[]) private _creatorTokens;
 
     event NFTMinted(
@@ -28,7 +25,7 @@ contract BlockBazaarNFT is ERC721, ERC721URIStorage, Ownable {
         address indexed creator,
         string tokenURI
     );
-    
+
     event MetadataUpdated(
         uint256 indexed tokenId,
         string name,
@@ -42,14 +39,14 @@ contract BlockBazaarNFT is ERC721, ERC721URIStorage, Ownable {
         string memory name,
         string memory description,
         string memory category,
-        string memory tokenURI
+        string memory uri
     ) public returns (uint256) {
-        _tokenIds.increment();
-        uint256 newItemId = _tokenIds.current();
-        
+        _nextTokenId += 1;
+        uint256 newItemId = _nextTokenId;
+
         _safeMint(recipient, newItemId);
-        _setTokenURI(newItemId, tokenURI);
-        
+        _setTokenURI(newItemId, uri);
+
         _nftMetadata[newItemId] = NFTMetadata({
             name: name,
             description: description,
@@ -57,11 +54,11 @@ contract BlockBazaarNFT is ERC721, ERC721URIStorage, Ownable {
             creator: recipient,
             createdAt: block.timestamp
         });
-        
+
         _creatorTokens[recipient].push(newItemId);
-        
-        emit NFTMinted(newItemId, name, recipient, tokenURI);
-        
+
+        emit NFTMinted(newItemId, name, recipient, uri);
+
         return newItemId;
     }
 
@@ -76,7 +73,7 @@ contract BlockBazaarNFT is ERC721, ERC721URIStorage, Ownable {
             uint256 createdAt
         )
     {
-        require(_exists(tokenId), "NFT: Query for nonexistent token");
+        require(_ownerOf(tokenId) != address(0), "NFT: Query for nonexistent token");
         NFTMetadata storage meta = _nftMetadata[tokenId];
         return (
             meta.name,
@@ -92,7 +89,7 @@ contract BlockBazaarNFT is ERC721, ERC721URIStorage, Ownable {
     }
 
     function totalSupply() public view returns (uint256) {
-        return _tokenIds.current();
+        return _nextTokenId;
     }
 
     function updateTokenURI(uint256 tokenId, string memory newTokenURI) public {
@@ -101,10 +98,8 @@ contract BlockBazaarNFT is ERC721, ERC721URIStorage, Ownable {
             "NFT: Only owner or creator can update"
         );
         _setTokenURI(tokenId, newTokenURI);
-    }
-
-    function _burn(uint256 tokenId) internal override(ERC721, ERC721URIStorage) {
-        super._burn(tokenId);
+        NFTMetadata storage meta = _nftMetadata[tokenId];
+        emit MetadataUpdated(tokenId, meta.name, meta.description);
     }
 
     function tokenURI(uint256 tokenId)

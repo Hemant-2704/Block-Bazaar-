@@ -16,7 +16,7 @@ export default async function handler(req, res) {
       const { data: nfts, error } = await supabase
         .from('nfts')
         .select('creator, creator_name')
-        .eq('creator', address)
+        .ilike('creator', address)
         .limit(1);
 
       if (error) throw error;
@@ -49,7 +49,7 @@ export default async function handler(req, res) {
       const { error: updateError } = await supabase
         .from('nfts')
         .update({ creator_name: artist_name.trim() })
-        .eq('creator', address);
+        .ilike('creator', address);
 
       if (updateError) throw updateError;
 

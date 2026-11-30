@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Wallet, Package, ShoppingBag, TrendingUp, ExternalLink, Edit2, X, Check } from 'lucide-react';
+import { useWallet } from '../context/useWallet';
 
 const Profile = () => {
+  const { walletAddress } = useWallet();
   const [ownedNFTs, setOwnedNFTs] = useState([]);
   const [createdNFTs, setCreatedNFTs] = useState([]);
   const [purchases, setPurchases] = useState([]);
   const [activeTab, setActiveTab] = useState('owned');
   const [loading, setLoading] = useState(true);
-  const [walletAddress, setWalletAddress] = useState('');
   const [artistName, setArtistName] = useState('Collector');
   const [isEditingName, setIsEditingName] = useState(false);
   const [editedName, setEditedName] = useState('');
@@ -16,15 +17,20 @@ const Profile = () => {
   const [nameError, setNameError] = useState('');
 
   useEffect(() => {
-    const address = localStorage.getItem('walletAddress');
-    if (address) {
-      setWalletAddress(address);
-      fetchData(address);
-      fetchProfile(address);
+    setIsEditingName(false);
+    setNameError('');
+    if (walletAddress) {
+      setLoading(true);
+      fetchData(walletAddress);
+      fetchProfile(walletAddress);
     } else {
+      setOwnedNFTs([]);
+      setCreatedNFTs([]);
+      setPurchases([]);
+      setArtistName('Collector');
       setLoading(false);
     }
-  }, []);
+  }, [walletAddress]);
 
   const fetchProfile = async (address) => {
     try {
@@ -80,15 +86,17 @@ const Profile = () => {
       // Fetch owned NFTs
       const nftsRes = await fetch('/api/nfts');
       const allNFTs = await nftsRes.json();
-      const owned = allNFTs.filter(nft => nft.owner === address);
-      const created = allNFTs.filter(nft => nft.creator === address);
+      const safeNFTs = nftsRes.ok && Array.isArray(allNFTs) ? allNFTs : [];
+      const normalizedAddress = address.toLowerCase();
+      const owned = safeNFTs.filter(nft => nft.owner?.toLowerCase() === normalizedAddress);
+      const created = safeNFTs.filter(nft => nft.creator?.toLowerCase() === normalizedAddress);
       setOwnedNFTs(owned);
       setCreatedNFTs(created);
 
       // Fetch purchases
       const purchasesRes = await fetch(`/api/purchases?buyer=${address}`);
       const purchasesData = await purchasesRes.json();
-      setPurchases(purchasesData);
+      setPurchases(purchasesRes.ok && Array.isArray(purchasesData) ? purchasesData : []);
     } catch (err) {
       console.error(err);
     } finally {

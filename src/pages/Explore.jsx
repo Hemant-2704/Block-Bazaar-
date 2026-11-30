@@ -24,9 +24,10 @@ const Explore = () => {
     try {
       const res = await fetch('/api/nfts');
       const data = await res.json();
-      setNfts(data);
+      setNfts(res.ok && Array.isArray(data) ? data : []);
     } catch (err) {
       console.error(err);
+      setNfts([]);
     } finally {
       setLoading(false);
     }
@@ -38,8 +39,8 @@ const Explore = () => {
     // Filter by search
     if (searchTerm) {
       result = result.filter(nft => 
-        nft.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        nft.description.toLowerCase().includes(searchTerm.toLowerCase())
+        (nft.name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (nft.description || '').toLowerCase().includes(searchTerm.toLowerCase())
       );
     }
 

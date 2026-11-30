@@ -43,9 +43,14 @@ const NFTDetail = () => {
     try {
       const res = await fetch(`/api/nft-detail?id=${id}`);
       const data = await res.json();
+      if (!res.ok || data?.error) {
+        setNft(null);
+        return;
+      }
       setNft(data);
     } catch (err) {
       console.error(err);
+      setNft(null);
     } finally {
       setLoading(false);
     }
@@ -65,7 +70,7 @@ const NFTDetail = () => {
       return;
     }
 
-    if (walletAddress === nft.owner) {
+    if (walletAddress?.toLowerCase() === nft.owner?.toLowerCase()) {
       setError("You already own this NFT!");
       setShowErrorAlert(true);
       setTimeout(() => setShowErrorAlert(false), 5000);
@@ -135,7 +140,7 @@ const NFTDetail = () => {
     }
   };
 
-  const isOwner = () => walletAddress === nft?.owner;
+  const isOwner = () => Boolean(walletAddress && nft?.owner && walletAddress.toLowerCase() === nft.owner.toLowerCase());
   const isIPFS = nft?.ipfs_metadata_cid || nft?.token_uri?.startsWith('ipfs://');
 
   if (loading) {
@@ -284,7 +289,7 @@ const NFTDetail = () => {
                 <DetailRow icon={ExternalLink} label="Chain ID" value="137 (Mainnet)" mono />
                 {isIPFS && (
                   <><div className="border-t border-[#1f1f1f] pt-3 mt-3">
-                    <p class="text-xs text-blue-400 font-bold uppercase tracking-wider mb-3">IPFS Storage (Pinata)</p>
+                    <p className="text-xs text-blue-400 font-bold uppercase tracking-wider mb-3">IPFS Storage (Pinata)</p>
                     {nft.ipfs_image_cid && (<div className="mb-3"><div className="flex items-center justify-between mb-1"><span className="text-xs text-gray-400 flex items-center"><Cloud className="w-3 h-3 mr-1"/> Image CID</span><button onClick={() => copyToClipboard(nft.ipfs_image_cid, 'img')} className="text-xs text-gray-500 hover:text-blue-400">{copiedField==='img'?<CheckCircle className="w-3 h-3 text-green-400"/>:<Copy className="w-3 h-3"/>}</button></div><p className="text-xs text-white font-mono bg-[#0d0d0d] p-2 rounded-lg break-all">{nft.ipfs_image_cid}</p></div>)}
                     {nft.ipfs_metadata_cid && (<div className="mb-3"><div className="flex items-center justify-between mb-1"><span className="text-xs text-gray-400 flex items-center"><FileJson className="w-3 h-3 mr-1"/> Metadata CID</span><button onClick={() => copyToClipboard(nft.ipfs_metadata_cid,'meta')} className="text-xs text-gray-500 hover:text-blue-400">{copiedField==='meta'?<CheckCircle className="w-3 h-3 text-green-400"/>:<Copy className="w-3 h-3"/>}</button></div><p className="text-xs text-white font-mono bg-[#0d0d0d] p-2 rounded-lg break-all">{nft.ipfs_metadata_cid}</p></div>)}
                     {nft.token_uri && (<div><div className="flex items-center justify-between mb-1"><span className="text-xs text-gray-400 flex items-center"><Database className="w-3 h-3 mr-1"/> Token URI</span><button onClick={() => copyToClipboard(nft.token_uri,'uri')} className="text-xs text-gray-500 hover:text-blue-400">{copiedField==='uri'?<CheckCircle className="w-3 h-3 text-green-400"/>:<Copy className="w-3 h-3"/>}</button></div><p className="text-xs text-[#e91e8c] font-mono bg-[#0d0d0d] p-2 rounded-lg break-all">{nft.token_uri}</p></div>)}
@@ -327,7 +332,7 @@ const ActivityItem = ({ type, user, time, isPurple }) => (
         <p className="text-sm text-white">
           <span className={`${isPurple ? 'text-purple-400' : type.includes('IPFS') ? 'text-blue-400' : 'text-[#e91e8c]'} font-medium`}>{type}</span>{' '}
           {!type.includes('Pinned') && !type.includes('Polygon') && <>by <span className="hover:text-[#e91e8c] cursor-pointer">{user}</span></>}
-          {(type.includes('Pinned') || type.includes('Polygon')) && <span className={type.includes('Polygon') ? 'hover:text-purple-400' : 'hover:text-blue-400'} cursor-pointer>{user}</span>}
+          {(type.includes('Pinned') || type.includes('Polygon')) && <span className={`${type.includes('Polygon') ? 'hover:text-purple-400' : 'hover:text-blue-400'} cursor-pointer`}>{user}</span>}
         </p>
       </div>
     </div>
