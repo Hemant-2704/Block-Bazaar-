@@ -178,12 +178,12 @@ const About = () => {
         <div className="max-w-6xl mx-auto px-4">
           <div className="text-center mb-16">
             <Users className="w-12 h-12 text-[#e91e8c] mx-auto mb-4" />
-            <h2 className="text-4xl md:text-5xl font-bold gradient-text mb-4">Meet The Team</h2>
-            <p className="text-gray-400 max-w-2xl mx-auto">The talented people building BlockBazaar.</p>
+            <h2 className="text-4xl md:text-5xl font-bold gradient-text mb-4">Meet The Developer</h2>
+            <p className="text-gray-400 max-w-2xl mx-auto">The developer building BlockBazaar.</p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {[{ name: 'Aditya Sharma', avatar: 'A' }, { name: 'Anugya Chidar', avatar: 'A' }, { name: 'Ayush Tripathi', avatar: 'A' }, { name: 'Hemant Rathore', avatar: 'H' }].map((member, i) => (
+          <div className="flex justify-center">
+            {[{ name: 'Hemant Rathore', avatar: 'H' }].map((member, i) => (
               <div key={i} className="group text-center card-hover cursor-pointer">
                 <div className="relative w-28 h-28 mx-auto mb-4">
                   <div className="w-full h-full rounded-full bg-gradient-to-br from-[#e91e8c] via-purple-600 to-blue-500 p-[3px]">
@@ -265,7 +265,7 @@ const About = () => {
 
           <div className="border-t border-[#1f1f1f] pt-8 flex flex-col md:flex-row items-center justify-between gap-4">
             <p className="text-sm text-gray-500">
-              © 2024 BlockBazaar. Built on <span className="text-purple-400">Polygon Network</span>.
+              © BlockBazaar. Built on <span className="text-purple-400">Polygon Network</span>.
             </p>
             <div className="flex items-center space-x-4 text-xs text-gray-500">
               <span className="flex items-center"><Hexagon className="w-3 h-3 mr-1 text-purple-400" /> Polygon</span>

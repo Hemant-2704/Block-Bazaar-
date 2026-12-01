@@ -168,7 +168,7 @@ const Home = () => {
       {/* Footer */}
       <footer className="border-t border-[#1f1f1f] py-8 mt-12">
         <div className="max-w-7xl mx-auto px-4 text-center text-gray-500 text-sm">
-          <p>© 2024 BlockBazaar NFT Marketplace. Built on <span className="text-purple-400">Polygon Network</span>.</p>
+          <p>© BlockBazaar NFT Marketplace. Built on <span className="text-purple-400">Polygon Network</span>.</p>
         </div>
       </footer>
     </div>
